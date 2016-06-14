@@ -1261,4 +1261,3 @@ ORDER BY bs.backup_finish_date DESC OPTION (RECOMPILE);
 
 
 END
-
