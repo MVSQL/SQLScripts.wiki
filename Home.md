@@ -260,6 +260,7 @@ FROM sys.dm_os_cluster_nodes WITH (NOLOCK) OPTION (RECOMPILE);
 
 
 -- Get information about any AlwaysOn AG cluster this instance is a part of (Query 17) (AlwaysOn AG Cluster)
+
 SELECT cluster_name, quorum_type_desc, quorum_state_desc
 FROM sys.dm_hadr_cluster WITH (NOLOCK) OPTION (RECOMPILE);
 
@@ -267,6 +268,7 @@ FROM sys.dm_hadr_cluster WITH (NOLOCK) OPTION (RECOMPILE);
 
 
 -- Get configuration values for instance  (Query 18) (Configuration Values)
+
 SELECT name, value, value_in_use, minimum, maximum, [description], is_dynamic, is_advanced
 FROM sys.configurations WITH (NOLOCK)
 ORDER BY name OPTION (RECOMPILE);
@@ -283,6 +285,7 @@ ORDER BY name OPTION (RECOMPILE);
 
 
 -- Get information about TCP Listener for SQL Server  (Query 19) (TCP Listener States)
+
 SELECT listener_id, ip_address, is_ipv4, port, type_desc, state_desc, start_time
 FROM sys.dm_tcp_listener_states WITH (NOLOCK) 
 ORDER BY listener_id OPTION (RECOMPILE);
@@ -301,6 +304,7 @@ ORDER BY creation_time DESC OPTION (RECOMPILE);
 
 
 -- File names and paths for TempDB and all user databases in instance  (Query 21) (Database Filenames and Paths)
+
 SELECT DB_NAME([database_id]) AS [Database Name], 
        [file_id], name, physical_name, type_desc, state_desc,
 	   is_percent_growth, growth,
@@ -323,6 +327,7 @@ ORDER BY DB_NAME([database_id]) OPTION (RECOMPILE);
 
 
 -- Volume info for all LUNS that have database files on the current instance (SQL Server 2008 R2 SP1 or greater)  (Query 22) (Volume Info)
+
 SELECT DISTINCT vs.volume_mount_point, vs.file_system_type, 
 vs.logical_volume_name, CONVERT(DECIMAL(18,2),vs.total_bytes/1073741824.0) AS [Total Size (GB)],
 CONVERT(DECIMAL(18,2),vs.available_bytes/1073741824.0) AS [Available Size (GB)],  
@@ -334,6 +339,7 @@ CROSS APPLY sys.dm_os_volume_stats(f.database_id, f.[file_id]) AS vs OPTION (REC
 
 
 -- Look for I/O requests taking longer than 15 seconds in the five most recent SQL Server Error Logs (Query 23) (IO Warnings)
+
 CREATE TABLE #IOWarningResults(LogDate datetime, ProcessInfo sysname, LogText nvarchar(1000));
 
 	INSERT INTO #IOWarningResults 
@@ -363,6 +369,7 @@ DROP TABLE #IOWarningResults;
 
 -- Drive level latency information (Query 24) (Drive Level Latency)
 -- Based on code from Jimmy May
+
 SELECT [Drive],
 	CASE 
 		WHEN num_of_reads = 0 THEN 0 
@@ -403,6 +410,7 @@ ORDER BY [Overall Latency] OPTION (RECOMPILE);
 
 
 -- Calculates average stalls per read, per write, and per total input/output for each database file  (Query 25) (IO Stalls by File)
+
 SELECT DB_NAME(fs.database_id) AS [Database Name], CAST(fs.io_stall_read_ms/(1.0 + fs.num_of_reads) AS NUMERIC(10,1)) AS [avg_read_stall_ms],
 CAST(fs.io_stall_write_ms/(1.0 + fs.num_of_writes) AS NUMERIC(10,1)) AS [avg_write_stall_ms],
 CAST((fs.io_stall_read_ms + fs.io_stall_write_ms)/(1.0 + fs.num_of_reads + fs.num_of_writes) AS NUMERIC(10,1)) AS [avg_io_stall_ms],
@@ -421,6 +429,7 @@ ORDER BY avg_io_stall_ms DESC OPTION (RECOMPILE);
 
 -- Recovery model, log reuse wait description, log file size, log usage size  (Query 26) (Database Properties)
 -- and compatibility level for all databases on instance
+
 SELECT db.[name] AS [Database Name], db.recovery_model_desc AS [Recovery Model], db.state_desc, 
 db.log_reuse_wait_desc AS [Log Reuse Wait Description], 
 CONVERT(DECIMAL(18,2), ls.cntr_value/1024.0) AS [Log Size (MB)], CONVERT(DECIMAL(18,2), lu.cntr_value/1024.0) AS [Log Used (MB)],
@@ -452,6 +461,7 @@ AND ls.cntr_value > 0 OPTION (RECOMPILE);
 
 
 -- Missing Indexes for all databases by Index Advantage  (Query 27) (Missing Indexes All Databases)
+
 SELECT CONVERT(decimal(18,2), user_seeks * avg_total_user_cost * (avg_user_impact * 0.01)) AS [index_advantage], 
 migs.last_user_seek, mid.[statement] AS [Database.Schema.Table],
 mid.equality_columns, mid.inequality_columns, mid.included_columns,
@@ -473,6 +483,7 @@ ORDER BY index_advantage DESC OPTION (RECOMPILE);
 
 -- Get VLF Counts for all databases on the instance (Query 28) (VLF Counts)
 -- (adapted from Michelle Ufford) 
+
 CREATE TABLE #VLFInfo (RecoveryUnitID int, FileID  int,
 					   FileSize bigint, StartOffset bigint,
 					   FSeqNo      bigint, [Status]    bigint,
@@ -505,6 +516,7 @@ DROP TABLE #VLFCountResults;
 
 
 -- Get CPU utilization by database (Query 29) (CPU Usage by Database)
+
 WITH DB_CPU_Stats
 AS
 (SELECT DatabaseID, DB_Name(DatabaseID) AS [Database Name], SUM(total_worker_time) AS [CPU_Time_Ms]
@@ -524,6 +536,7 @@ ORDER BY [CPU Rank] OPTION (RECOMPILE);
 
 
 -- Get I/O utilization by database (Query 30) (IO Usage By Database)
+
 WITH Aggregate_IO_Statistics
 AS
 (SELECT DB_NAME(database_id) AS [Database Name],
@@ -540,6 +553,7 @@ ORDER BY [I/O Rank] OPTION (RECOMPILE);
 
 -- Get total buffer usage by database for current instance  (Query 31) (Total Buffer Usage by Database)
 -- This make take some time to run on a busy instance
+
 WITH AggregateBufferPoolUsage
 AS
 (SELECT DB_NAME(database_id) AS [Database Name],
@@ -560,6 +574,7 @@ ORDER BY [Buffer Pool Rank] OPTION (RECOMPILE);
 -- DBCC SQLPERF('sys.dm_os_wait_stats', CLEAR);
 
 -- Isolate top waits for server instance since last restart or wait statistics clear  (Query 32) (Top Waits)
+
 WITH [Waits] 
 AS (SELECT wait_type, wait_time_ms/ 1000.0 AS [WaitS],
           (wait_time_ms - signal_wait_time_ms) / 1000.0 AS [ResourceS],
@@ -622,6 +637,7 @@ OPTION (RECOMPILE);
 
 
 -- Signal Waits for instance  (Query 33) (Signal Waits)
+
 SELECT CAST(100.0 * SUM(signal_wait_time_ms) / SUM (wait_time_ms) AS NUMERIC(20,2)) AS [% Signal (CPU) Waits],
 CAST(100.0 * SUM(wait_time_ms - signal_wait_time_ms) / SUM (wait_time_ms) AS NUMERIC(20,2)) AS [% Resource Waits]
 FROM sys.dm_os_wait_stats WITH (NOLOCK)
@@ -653,6 +669,7 @@ WHERE wait_type NOT IN (
 
 
 --  Get logins that are connected and how many sessions they have (Query 34) (Connection Counts)
+
 SELECT login_name, [program_name], COUNT(session_id) AS [session_count] 
 FROM sys.dm_exec_sessions WITH (NOLOCK)
 GROUP BY login_name, [program_name]
@@ -663,6 +680,8 @@ ORDER BY COUNT(session_id) DESC OPTION (RECOMPILE);
 
 
 -- Get a count of SQL connections by IP address (Query 35) (Connection Counts by IP Address)
+
+
 SELECT ec.client_net_address, es.[program_name], es.[host_name], es.login_name, 
 COUNT(ec.session_id) AS [connection count] 
 FROM sys.dm_exec_sessions AS es WITH (NOLOCK) 
@@ -676,6 +695,8 @@ ORDER BY ec.client_net_address, es.[program_name] OPTION (RECOMPILE);
 
 
 -- Get Average Task Counts (run multiple times)  (Query 36) (Avg Task Counts)
+
+
 SELECT AVG(current_tasks_count) AS [Avg Task Count], 
 AVG(runnable_tasks_count) AS [Avg Runnable Task Count],
 AVG(pending_disk_io_count) AS [Avg Pending DiskIO Count]
@@ -692,6 +713,7 @@ WHERE scheduler_id < 255 OPTION (RECOMPILE);
 
 -- Get CPU Utilization History for last 256 minutes (in one minute intervals)  (Query 37) (CPU Utilization History)
 -- This version works with SQL Server 2012
+
 DECLARE @ts_now bigint = (SELECT cpu_ticks/(cpu_ticks/ms_ticks) FROM sys.dm_os_sys_info WITH (NOLOCK)); 
 
 SELECT TOP(256) SQLProcessUtilization AS [SQL Server Process CPU Utilization], 
@@ -719,6 +741,8 @@ ORDER BY record_id DESC OPTION (RECOMPILE);
 
 
 -- Get top total worker time queries for entire instance (Query 38) (Top Worker Time Queries)
+
+
 SELECT TOP(50) DB_NAME(t.[dbid]) AS [Database Name], t.[text] AS [Query Text],  
 qs.total_worker_time AS [Total Worker Time], qs.min_worker_time AS [Min Worker Time],
 qs.total_worker_time/qs.execution_count AS [Avg Worker Time], 
@@ -736,6 +760,7 @@ ORDER BY qs.total_worker_time DESC OPTION (RECOMPILE);
 
 
 -- Good basic information about OS memory amounts and state  (Query 39) (System Memory)
+
 SELECT total_physical_memory_kb/1024 AS [Physical Memory (MB)], 
        available_physical_memory_kb/1024 AS [Available Memory (MB)], 
        total_page_file_kb/1024 AS [Total Page File (MB)], 
@@ -750,6 +775,7 @@ FROM sys.dm_os_sys_memory WITH (NOLOCK) OPTION (RECOMPILE);
 
 -- SQL Server Process Address space info  (Query 40) (Process Memory)
 -- (shows whether locked pages is enabled, among other things)
+
 SELECT physical_memory_in_use_kb/1024 AS [SQL Server Memory Usage (MB)],
        large_page_allocations_kb, locked_page_allocations_kb, page_fault_count, 
 	   memory_utilization_percentage, available_commit_limit_kb, 
@@ -762,6 +788,7 @@ FROM sys.dm_os_process_memory WITH (NOLOCK) OPTION (RECOMPILE);
 
 
 -- Page Life Expectancy (PLE) value for each NUMA node in current instance  (Query 41) (PLE by NUMA Node)
+
 SELECT @@SERVERNAME AS [Server Name], [object_name], instance_name, cntr_value AS [Page Life Expectancy]
 FROM sys.dm_os_performance_counters WITH (NOLOCK)
 WHERE [object_name] LIKE N'%Buffer Node%' -- Handles named instances
@@ -773,6 +800,7 @@ AND counter_name = N'Page life expectancy' OPTION (RECOMPILE);
 
 
 -- Memory Grants Pending value for current instance  (Query 42) (Memory Grants Pending)
+
 SELECT @@SERVERNAME AS [Server Name], [object_name], cntr_value AS [Memory Grants Pending]                                                                                                       
 FROM sys.dm_os_performance_counters WITH (NOLOCK)
 WHERE [object_name] LIKE N'%Memory Manager%' -- Handles named instances
@@ -783,6 +811,7 @@ AND counter_name = N'Memory Grants Pending' OPTION (RECOMPILE);
 
 -- Memory Clerk Usage for instance  (Query 43) (Memory Clerk Usage)
 -- Look for high value for CACHESTORE_SQLCP (Ad-hoc query plans)
+
 SELECT TOP(10) mc.[type] AS [Memory Clerk Type], 
        CAST((SUM(mc.pages_kb)/1024.0) AS DECIMAL (15,2)) AS [Memory Usage (MB)] 
 FROM sys.dm_os_memory_clerks AS mc WITH (NOLOCK)
@@ -802,6 +831,7 @@ ORDER BY SUM(mc.pages_kb) DESC OPTION (RECOMPILE);
 
 
 -- Find single-use, ad-hoc and prepared queries that are bloating the plan cache  (Query 44) (Ad hoc Queries)
+
 SELECT TOP(50) [text] AS [QueryText], cp.cacheobjtype, cp.objtype, cp.size_in_bytes/1024 AS [Plan Size in KB]
 FROM sys.dm_exec_cached_plans AS cp WITH (NOLOCK)
 CROSS APPLY sys.dm_exec_sql_text(plan_handle) 
@@ -819,10 +849,15 @@ ORDER BY cp.size_in_bytes DESC OPTION (RECOMPILE);
 -- Database specific queries *****************************************************************
 
 -- **** Switch to a user database *****
+
 --USE YourDatabaseName;
 --GO
 
+-- Database specific queries *****************************************************************
+
 -- Individual File Sizes and space available for current database  (Query 45) (File Sizes and Space)
+
+
 SELECT f.name AS [File Name] , f.physical_name AS [Physical Name], 
 CAST((f.size/128.0) AS DECIMAL(15,2)) AS [Total Size in MB],
 CAST(f.size/128.0 - CAST(FILEPROPERTY(f.name, 'SpaceUsed') AS int)/128.0 AS DECIMAL(15,2)) 
@@ -837,6 +872,8 @@ ON f.data_space_id = fg.data_space_id OPTION (RECOMPILE);
 
 
 -- I/O Statistics by file for the current database  (Query 46) (IO Stats By File)
+
+
 SELECT DB_NAME(DB_ID()) AS [Database Name], df.name AS [Logical Name], vfs.[file_id], 
 df.physical_name AS [Physical Name], vfs.num_of_reads, vfs.num_of_writes, vfs.io_stall_read_ms, vfs.io_stall_write_ms,
 CAST(100. * vfs.io_stall_read_ms/(vfs.io_stall_read_ms + vfs.io_stall_write_ms) AS DECIMAL(10,1)) AS [IO Stall Reads Pct],
@@ -858,6 +895,7 @@ ON vfs.[file_id]= df.[file_id] OPTION (RECOMPILE);
 
 
 -- Top cached queries by Execution Count (SQL Server 2012)  (Query 47) (Query Execution Counts)
+
 SELECT TOP (100) qs.execution_count, qs.total_rows, qs.last_rows, qs.min_rows, qs.max_rows,
 qs.last_elapsed_time, qs.min_elapsed_time, qs.max_elapsed_time,
 total_worker_time, total_logical_reads, 
@@ -873,6 +911,8 @@ ORDER BY qs.execution_count DESC OPTION (RECOMPILE);
 
 
 -- Top Cached SPs By Execution Count (SQL Server 2012)  (Query 48) (SP Execution Counts)
+
+
 SELECT TOP(100) p.name AS [SP Name], qs.execution_count,
 ISNULL(qs.execution_count/DATEDIFF(Minute, qs.cached_time, GETDATE()), 0) AS [Calls/Minute],
 qs.total_worker_time/qs.execution_count AS [AvgWorkerTime], qs.total_worker_time AS [TotalWorkerTime],  
@@ -889,6 +929,8 @@ ORDER BY qs.execution_count DESC OPTION (RECOMPILE);
 
 
 -- Top Cached SPs By Avg Elapsed Time (SQL Server 2012)  (Query 49) (SP Avg Elapsed Time)
+
+
 SELECT TOP(25) p.name AS [SP Name], qs.total_elapsed_time/qs.execution_count AS [avg_elapsed_time], 
 qs.total_elapsed_time, qs.execution_count, ISNULL(qs.execution_count/DATEDIFF(Minute, qs.cached_time, 
 GETDATE()), 0) AS [Calls/Minute], qs.total_worker_time/qs.execution_count AS [AvgWorkerTime], 
@@ -904,6 +946,7 @@ ORDER BY avg_elapsed_time DESC OPTION (RECOMPILE);
 
 
 -- Top Cached SPs By Avg Elapsed Time with execution time variability (SQL Server 2012)  (Query 50) (SP Avg Elapsed Variable Time)
+
 SELECT TOP(25) p.name AS [SP Name], qs.execution_count, qs.min_elapsed_time,
 qs.total_elapsed_time/qs.execution_count AS [avg_elapsed_time],
 qs.max_elapsed_time, qs.last_elapsed_time,  qs.cached_time
@@ -934,6 +977,8 @@ ORDER BY qs.total_worker_time DESC OPTION (RECOMPILE);
 
 
 -- Top Cached SPs By Total Logical Reads (SQL Server 2012). Logical reads relate to memory pressure  (Query 52) (SP Logical Reads)
+
+
 SELECT TOP(25) p.name AS [SP Name], qs.total_logical_reads AS [TotalLogicalReads], 
 qs.total_logical_reads/qs.execution_count AS [AvgLogicalReads],qs.execution_count, 
 ISNULL(qs.execution_count/DATEDIFF(Minute, qs.cached_time, GETDATE()), 0) AS [Calls/Minute], 
@@ -950,6 +995,8 @@ ORDER BY qs.total_logical_reads DESC OPTION (RECOMPILE);
 
 
 -- Top Cached SPs By Total Physical Reads (SQL Server 2012). Physical reads relate to disk I/O pressure  (Query 53) (SP Physical Reads)
+
+
 SELECT TOP(25) p.name AS [SP Name],qs.total_physical_reads AS [TotalPhysicalReads], 
 qs.total_physical_reads/qs.execution_count AS [AvgPhysicalReads], qs.execution_count, 
 qs.total_logical_reads,qs.total_elapsed_time, qs.total_elapsed_time/qs.execution_count 
@@ -966,6 +1013,7 @@ ORDER BY qs.total_physical_reads DESC, qs.total_logical_reads DESC OPTION (RECOM
        
 -- Top Cached SPs By Total Logical Writes (SQL Server 2012)  (Query 54) (SP Logical Writes)
 -- Logical writes relate to both memory and disk I/O pressure 
+
 SELECT TOP(25) p.name AS [SP Name], qs.total_logical_writes AS [TotalLogicalWrites], 
 qs.total_logical_writes/qs.execution_count AS [AvgLogicalWrites], qs.execution_count,
 ISNULL(qs.execution_count/DATEDIFF(Minute, qs.cached_time, GETDATE()), 0) AS [Calls/Minute],
@@ -983,6 +1031,7 @@ ORDER BY qs.total_logical_writes DESC OPTION (RECOMPILE);
 
 
 -- Lists the top statements by average input/output usage for the current database  (Query 55) (Top IO Statements)
+
 SELECT TOP(50) OBJECT_NAME(qt.objectid, dbid) AS [SP Name],
 (qs.total_logical_reads + qs.total_logical_writes) /qs.execution_count AS [Avg IO], qs.execution_count AS [Execution Count],
 SUBSTRING(qt.[text],qs.statement_start_offset/2, 
@@ -1001,6 +1050,8 @@ ORDER BY [Avg IO] DESC OPTION (RECOMPILE);
 
 
 -- Possible Bad NC Indexes (writes > reads)  (Query 56) (Bad NC Indexes)
+
+
 SELECT OBJECT_NAME(s.[object_id]) AS [Table Name], i.name AS [Index Name], i.index_id, 
 i.is_disabled, i.is_hypothetical, i.has_filter, i.fill_factor,
 user_updates AS [Total Writes], user_seeks + user_scans + user_lookups AS [Total Reads],
@@ -1021,6 +1072,7 @@ ORDER BY [Difference] DESC, [Total Writes] DESC, [Total Reads] ASC OPTION (RECOM
 
 
 -- Missing Indexes for current database by Index Advantage  (Query 57) (Missing Indexes)
+
 SELECT DISTINCT CONVERT(decimal(18,2), user_seeks * avg_total_user_cost * (avg_user_impact * 0.01)) AS [index_advantage], 
 migs.last_user_seek, mid.[statement] AS [Database.Schema.Table],
 mid.equality_columns, mid.inequality_columns, mid.included_columns,
@@ -1043,6 +1095,7 @@ ORDER BY index_advantage DESC OPTION (RECOMPILE);
 
 -- Find missing index warnings for cached plans in the current database  (Query 58) (Missing Index Warnings)
 -- Note: This query could take some time on a busy instance
+
 SELECT TOP(25) OBJECT_NAME(objectid) AS [ObjectName], 
                query_plan, cp.objtype, cp.usecounts
 FROM sys.dm_exec_cached_plans AS cp WITH (NOLOCK)
@@ -1057,6 +1110,7 @@ ORDER BY cp.usecounts DESC OPTION (RECOMPILE);
 
 -- Breaks down buffers used by current database by object (table, index) in the buffer cache  (Query 59) (Buffer Usage)
 -- Note: This query could take some time on a busy instance
+
 SELECT OBJECT_NAME(p.[object_id]) AS [Object Name], p.index_id, 
 CAST(COUNT(*)/128.0 AS DECIMAL(10, 2)) AS [Buffer size(MB)],  
 COUNT(*) AS [BufferCount], p.Rows AS [Row Count],
@@ -1076,6 +1130,7 @@ ORDER BY [BufferCount] DESC OPTION (RECOMPILE);
 
 
 -- Get Table names, row counts, and compression status for clustered index or heap  (Query 60) (Table Sizes)
+
 SELECT OBJECT_NAME(object_id) AS [ObjectName], 
 SUM(Rows) AS [RowCount], data_compression_desc AS [CompressionType]
 FROM sys.partitions WITH (NOLOCK)
@@ -1095,6 +1150,7 @@ ORDER BY SUM(Rows) DESC OPTION (RECOMPILE);
 
 
 -- Get some key table properties (Query 61) (Table Properties)
+
 SELECT [name], create_date, lock_on_bulk_load, is_replicated, has_replication_filter, 
        is_tracked_by_cdc, lock_escalation_desc
 FROM sys.tables WITH (NOLOCK) 
@@ -1104,6 +1160,7 @@ ORDER BY [name] OPTION (RECOMPILE);
 
 
 -- Detect blocking (run multiple times)  (Query 62) (Detect Blocking)
+
 SELECT t1.resource_type AS [lock type], DB_NAME(resource_database_id) AS [database],
 t1.resource_associated_entity_id AS [blk object],t1.request_mode AS [lock req],  --- lock requested
 t1.request_session_id AS [waiter sid], t2.wait_duration_ms AS [wait time],       -- spid of waiter  
@@ -1131,6 +1188,7 @@ ON t1.lock_owner_address = t2.resource_address OPTION (RECOMPILE);
 
 
 -- When were Statistics last updated on all indexes?  (Query 63) (Statistics Update)
+
 SELECT SCHEMA_NAME(o.Schema_ID) + N'.' + o.NAME AS [Object Name], o.type_desc AS [Object Type],
       i.name AS [Index Name], STATS_DATE(i.[object_id], i.index_id) AS [Statistics Date], 
       s.auto_created, s.no_recompute, s.user_created, st.row_count, st.used_page_count
@@ -1168,7 +1226,9 @@ ORDER BY sp.modification_counter DESC, o.name OPTION (RECOMPILE);
 
 
 -- Get fragmentation info for all indexes above a certain size in the current database  (Query 65) (Index Fragmentation)
+
 -- Note: This query could take some time on a very large database
+
 SELECT DB_NAME(ps.database_id) AS [Database Name], OBJECT_NAME(ps.OBJECT_ID) AS [Object Name], 
 i.name AS [Index Name], ps.index_id, ps.index_type_desc, ps.avg_fragmentation_in_percent, 
 ps.fragment_count, ps.page_count, i.fill_factor, i.has_filter, i.filter_definition
@@ -1185,6 +1245,8 @@ ORDER BY ps.avg_fragmentation_in_percent DESC OPTION (RECOMPILE);
 
 
 --- Index Read/Write stats (all tables in current DB) ordered by Reads  (Query 66) (Overall Index Usage - Reads)
+
+
 SELECT OBJECT_NAME(s.[object_id]) AS [ObjectName], i.name AS [IndexName], i.index_id,
 	   user_seeks + user_scans + user_lookups AS [Reads], s.user_updates AS [Writes],  
 	   i.type_desc AS [IndexType], i.fill_factor AS [FillFactor], i.has_filter, i.filter_definition, 
@@ -1202,6 +1264,7 @@ ORDER BY user_seeks + user_scans + user_lookups DESC OPTION (RECOMPILE); -- Orde
 
 
 --- Index Read/Write stats (all tables in current DB) ordered by Writes  (Query 67) (Overall Index Usage - Writes)
+
 SELECT OBJECT_NAME(s.[object_id]) AS [ObjectName], i.name AS [IndexName], i.index_id,
 	   s.user_updates AS [Writes], user_seeks + user_scans + user_lookups AS [Reads], 
 	   i.type_desc AS [IndexType], i.fill_factor AS [FillFactor], i.has_filter, i.filter_definition,
@@ -1218,6 +1281,7 @@ ORDER BY s.user_updates DESC OPTION (RECOMPILE);						 -- Order by writes
 
 
 -- Get lock waits for current database (Query 68) (Lock Waits)
+
 SELECT o.name AS [table_name], i.name AS [index_name], ios.index_id, ios.partition_number,
 		SUM(ios.row_lock_wait_count) AS [total_row_lock_waits], 
 		SUM(ios.row_lock_wait_in_ms) AS [total_row_lock_wait_in_ms],
@@ -1239,6 +1303,8 @@ ORDER BY total_lock_wait_in_ms DESC OPTION (RECOMPILE);
 
 
 -- Look at recent Full backups for the current database (Query 69) (Recent Full Backups)
+
+
 SELECT TOP (30) bs.machine_name, bs.server_name, bs.database_name AS [Database Name], bs.recovery_model,
 CONVERT (BIGINT, bs.backup_size / 1048576 ) AS [Uncompressed Backup Size (MB)],
 CONVERT (BIGINT, bs.compressed_backup_size / 1048576 ) AS [Compressed Backup Size (MB)],
